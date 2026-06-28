@@ -109,6 +109,19 @@ final class CloudflareModelMetadataDirectoryTest extends TestCase
         $this->assertSame('excluded', $this->classify('@cf/stabilityai/stable-diffusion-xl-base-1.0', 'Text-to-Image'));
     }
 
+    public function testMultimodalChatModelIsExposedAsVision(): void
+    {
+        // Mistral Small 3.1 is a Text Generation model allowlisted as a multimodal (image_url) chat
+        // model, so it is surfaced as vision-capable and becomes the default for alt-text generation.
+        $this->assertSame('vision', $this->classify('@cf/mistralai/mistral-small-3.1-24b-instruct', 'Text Generation'));
+    }
+
+    public function testImageToTextOnlyModelIsExcluded(): void
+    {
+        // LLaVA (Image-to-Text task) is no longer surfaced: the multimodal chat model handles vision.
+        $this->assertSame('excluded', $this->classify('@cf/llava-hf/llava-1.5-7b-hf', 'Image-to-Text'));
+    }
+
     public function testEmbeddingTaskIsExcluded(): void
     {
         $this->assertSame('excluded', $this->classify('@cf/baai/bge-m3', 'Text Embeddings'));

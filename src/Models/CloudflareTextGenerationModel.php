@@ -6,12 +6,16 @@ namespace WordPress\CloudflareAiProvider\Models;
 
 use WordPress\AiClient\Common\Exception\InvalidArgumentException;
 use WordPress\AiClient\Common\Exception\RuntimeException;
+use WordPress\AiClient\Files\DTO\File;
 use WordPress\AiClient\Messages\DTO\Message;
 use WordPress\AiClient\Messages\DTO\MessagePart;
 use WordPress\AiClient\Messages\Enums\MessagePartChannelEnum;
 use WordPress\AiClient\Messages\Enums\MessageRoleEnum;
 use WordPress\AiClient\Providers\ApiBasedImplementation\AbstractApiBasedModel;
+use WordPress\AiClient\Providers\Http\Contracts\HttpTransporterInterface;
+use WordPress\AiClient\Providers\Http\Contracts\RequestAuthenticationInterface;
 use WordPress\AiClient\Providers\Http\DTO\Request;
+use WordPress\AiClient\Providers\Http\DTO\RequestOptions;
 use WordPress\AiClient\Providers\Http\DTO\Response;
 use WordPress\AiClient\Providers\Http\Enums\HttpMethodEnum;
 use WordPress\AiClient\Providers\Http\Exception\ResponseException;
@@ -77,14 +81,52 @@ class CloudflareTextGenerationModel extends AbstractApiBasedModel implements Tex
      *
      * @since 1.0.0
      */
+    /**
+     * Minimum HTTP request timeout, in seconds, for vision (image input) requests.
+     *
+     * Vision inference is slower than plain text generation (and the request body carries the image),
+     * so a longer timeout than the default is used to avoid premature timeouts.
+     *
+     * @since 1.0.0
+     *
+     * @var float
+     */
+    private const MIN_VISION_TIMEOUT = 60.0;
+
+    /**
+     * {@inheritDoc}
+     *
+     * @since 1.0.0
+     */
     final public function generateTextResult(array $prompt): GenerativeAiResult
     {
         $httpTransporter = $this->getHttpTransporter();
 
-        $params = $this->prepareGenerateTextParams($prompt);
-
         // Resolve the account ID and the token (the API key may carry a combined "{account_id}:{token}").
         [$accountId, $authentication] = CloudflareProvider::resolveCredentials($this->getRequestAuthentication());
+
+        /*
+         * Cloudflare has two image-input conventions. The dedicated vision models (LLaVA, Llama 3.2
+         * Vision) only accept a raw image byte array on the native run endpoint — the OpenAI-compatible
+         * chat endpoint rejects their images with "Unable to add image...". For those models, route an
+         * image prompt to the native endpoint. Every other (multimodal chat) model — e.g. Mistral Small
+         * 3.1 — takes the image as an `image_url` content part on the Chat Completions endpoint, which is
+         * handled by the normal text path below.
+         */
+        if ($this->usesNativeVisionEndpoint()) {
+            $imageBytes = $this->extractImageBytes($prompt);
+            if ($imageBytes !== null) {
+                return $this->generateVisionResult(
+                    $prompt,
+                    $imageBytes,
+                    $accountId,
+                    $authentication,
+                    $httpTransporter
+                );
+            }
+        }
+
+        $params = $this->prepareGenerateTextParams($prompt);
 
         $request = new Request(
             HttpMethodEnum::POST(),
@@ -101,6 +143,292 @@ class CloudflareTextGenerationModel extends AbstractApiBasedModel implements Tex
         $response = $httpTransporter->send($request);
         ResponseUtil::throwIfNotSuccessful($response);
         return $this->parseResponseToGenerativeAiResult($response);
+    }
+
+    /**
+     * Generates a result for a vision (image input) request via the native run endpoint.
+     *
+     * @since 1.0.0
+     *
+     * @param list<Message>                  $prompt          The prompt messages.
+     * @param list<int>                      $imageBytes      The image as an array of byte values.
+     * @param string                         $accountId       The resolved Cloudflare account ID.
+     * @param RequestAuthenticationInterface $authentication  The resolved authentication.
+     * @param HttpTransporterInterface       $httpTransporter The HTTP transporter.
+     * @return GenerativeAiResult The generated result.
+     */
+    protected function generateVisionResult(
+        array $prompt,
+        array $imageBytes,
+        string $accountId,
+        RequestAuthenticationInterface $authentication,
+        HttpTransporterInterface $httpTransporter
+    ): GenerativeAiResult {
+        $params = $this->prepareVisionParams($prompt, $imageBytes);
+
+        $request = new Request(
+            HttpMethodEnum::POST(),
+            CloudflareProvider::aiUrl($accountId, 'run/' . $this->metadata()->getId()),
+            ['Content-Type' => 'application/json', 'Accept' => 'application/json'],
+            $params,
+            $this->resolveVisionRequestOptions()
+        );
+        $request = $authentication->authenticateRequest($request);
+
+        $response = $httpTransporter->send($request);
+        ResponseUtil::throwIfNotSuccessful($response);
+        return $this->parseNativeResponseToGenerativeAiResult($response);
+    }
+
+    /**
+     * Determines whether this model is a dedicated vision model that requires the native run endpoint.
+     *
+     * Dedicated vision models (LLaVA, Llama 3.2 Vision, uForm) only accept an image as a raw byte array
+     * on `…/ai/run/{model}`; they reject the OpenAI-compatible `image_url` content part. Multimodal chat
+     * models (e.g. Mistral Small 3.1) instead take images through Chat Completions and return false here.
+     *
+     * @since 1.0.0
+     *
+     * @return bool True when image input must go through the native run endpoint.
+     */
+    protected function usesNativeVisionEndpoint(): bool
+    {
+        $id = strtolower($this->metadata()->getId());
+        return strpos($id, 'llava') !== false
+            || strpos($id, 'vision') !== false
+            || strpos($id, '-vl') !== false
+            || strpos($id, 'uform') !== false;
+    }
+
+    /**
+     * Extracts the first image in the prompt as an array of byte values, or null when none is present.
+     *
+     * @since 1.0.0
+     *
+     * @param list<Message> $messages The prompt messages.
+     * @return list<int>|null The image bytes, or null when the prompt contains no image.
+     */
+    protected function extractImageBytes(array $messages): ?array
+    {
+        foreach ($messages as $message) {
+            foreach ($message->getParts() as $part) {
+                if (!$part->getType()->isFile()) {
+                    continue;
+                }
+                $file = $part->getFile();
+                if ($file === null || !$file->isImage()) {
+                    continue;
+                }
+                $binary = $this->resolveImageBinary($file);
+                if ($binary === null || $binary === '') {
+                    continue;
+                }
+                $unpacked = unpack('C*', $binary);
+                if ($unpacked === false) {
+                    continue;
+                }
+                return array_values($unpacked);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resolves the raw binary contents of an image file (inline base64, or a remote URL fetched over HTTP).
+     *
+     * @since 1.0.0
+     *
+     * @param File $file The image file.
+     * @return string|null The binary contents, or null when they cannot be resolved.
+     */
+    protected function resolveImageBinary(File $file): ?string
+    {
+        $base64 = $file->getBase64Data();
+        if (is_string($base64) && $base64 !== '') {
+            $decoded = base64_decode($base64, true);
+            return $decoded === false ? null : $decoded;
+        }
+
+        if ($file->isRemote()) {
+            $url = $file->getUrl();
+            if ($url !== null && function_exists('wp_remote_get') && function_exists('wp_remote_retrieve_body')) {
+                $resp = wp_remote_get($url, ['timeout' => 30]);
+                if (!is_wp_error($resp)) {
+                    $body = wp_remote_retrieve_body($resp);
+                    return $body !== '' ? $body : null;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Prepares the parameters for a native vision request.
+     *
+     * @since 1.0.0
+     *
+     * @param list<Message> $prompt     The prompt messages.
+     * @param list<int>     $imageBytes The image as an array of byte values.
+     * @return array<string, mixed> The request parameters.
+     */
+    protected function prepareVisionParams(array $prompt, array $imageBytes): array
+    {
+        $config = $this->getConfig();
+
+        $params = [
+            'prompt' => $this->buildVisionPrompt($prompt),
+            'image' => $imageBytes,
+        ];
+
+        $maxTokens = $config->getMaxTokens();
+        // A sensible default so the description is not truncated when the caller sets no limit.
+        $params['max_tokens'] = $maxTokens !== null ? $maxTokens : 512;
+
+        $temperature = $config->getTemperature();
+        if ($temperature !== null) {
+            $params['temperature'] = $temperature;
+        }
+
+        // Custom options may tune the request, but must never override the image payload.
+        foreach ($config->getCustomOptions() as $key => $value) {
+            if ($key === 'image' || $key === 'prompt') {
+                continue;
+            }
+            $params[$key] = $value;
+        }
+
+        return $params;
+    }
+
+    /**
+     * Builds a single prompt string for a vision request from the system instruction and text parts.
+     *
+     * @since 1.0.0
+     *
+     * @param list<Message> $messages The prompt messages.
+     * @return string The combined prompt text.
+     */
+    protected function buildVisionPrompt(array $messages): string
+    {
+        $segments = [];
+
+        $systemInstruction = $this->getConfig()->getSystemInstruction();
+        if ($systemInstruction) {
+            $segments[] = $systemInstruction;
+        }
+
+        foreach ($messages as $message) {
+            foreach ($message->getParts() as $part) {
+                if (!$part->getType()->isText() || $part->getChannel()->isThought()) {
+                    continue;
+                }
+                $text = $part->getText();
+                if ($text !== null && $text !== '') {
+                    $segments[] = $text;
+                }
+            }
+        }
+
+        $prompt = trim(implode("\n\n", $segments));
+        return $prompt !== '' ? $prompt : 'Describe this image.';
+    }
+
+    /**
+     * Resolves request options for a vision request, ensuring a long-enough timeout.
+     *
+     * @since 1.0.0
+     *
+     * @return RequestOptions The request options.
+     */
+    protected function resolveVisionRequestOptions(): RequestOptions
+    {
+        $existing = $this->getRequestOptions();
+        $options = $existing !== null ? RequestOptions::fromArray($existing->toArray()) : new RequestOptions();
+
+        $timeout = $options->getTimeout();
+        if ($timeout === null || $timeout < self::MIN_VISION_TIMEOUT) {
+            $options->setTimeout(self::MIN_VISION_TIMEOUT);
+        }
+
+        return $options;
+    }
+
+    /**
+     * The keys under which Workers AI native run endpoints return generated text.
+     *
+     * Text-generation/vision-instruct models (e.g. Llama 3.2 Vision) return `result.response`, while
+     * image-to-text models (e.g. LLaVA) return `result.description`. Both are checked so either shape
+     * is accepted.
+     *
+     * @since 1.0.0
+     *
+     * @var list<string>
+     */
+    private const NATIVE_TEXT_KEYS = ['response', 'description'];
+
+    /**
+     * Parses a native run-endpoint response into a generative AI result.
+     *
+     * Accepts either `{result: {response}}` (text/vision-instruct models) or `{result: {description}}`
+     * (image-to-text models such as LLaVA).
+     *
+     * @since 1.0.0
+     *
+     * @param Response $response The response from the native endpoint.
+     * @return GenerativeAiResult The parsed result.
+     */
+    protected function parseNativeResponseToGenerativeAiResult(Response $response): GenerativeAiResult
+    {
+        $responseData = $response->getData();
+
+        $result = is_array($responseData) && isset($responseData['result']) && is_array($responseData['result'])
+            ? $responseData['result']
+            : null;
+        $text = null;
+        if ($result !== null) {
+            foreach (self::NATIVE_TEXT_KEYS as $key) {
+                if (isset($result[$key]) && is_string($result[$key])) {
+                    $text = $result[$key];
+                    break;
+                }
+            }
+        }
+        if ($text === null) {
+            throw ResponseException::fromMissingData(
+                $this->providerMetadata()->getName(),
+                'result.' . implode('/', self::NATIVE_TEXT_KEYS)
+            );
+        }
+
+        $candidate = new Candidate(
+            new Message(MessageRoleEnum::model(), [new MessagePart(trim($text))]),
+            FinishReasonEnum::stop()
+        );
+
+        $usage = ($result !== null && isset($result['usage']) && is_array($result['usage'])) ? $result['usage'] : null;
+        if ($usage !== null) {
+            $promptTokens = isset($usage['prompt_tokens']) && is_int($usage['prompt_tokens'])
+                ? $usage['prompt_tokens']
+                : 0;
+            $completionTokens = isset($usage['completion_tokens']) && is_int($usage['completion_tokens'])
+                ? $usage['completion_tokens']
+                : 0;
+            $totalTokens = isset($usage['total_tokens']) && is_int($usage['total_tokens'])
+                ? $usage['total_tokens']
+                : ($promptTokens + $completionTokens);
+            $tokenUsage = new TokenUsage($promptTokens, $completionTokens, $totalTokens);
+        } else {
+            $tokenUsage = new TokenUsage(0, 0, 0);
+        }
+
+        return new GenerativeAiResult(
+            'cf-vision-' . substr(md5(uniqid('', true)), 0, 12),
+            [$candidate],
+            $tokenUsage,
+            $this->providerMetadata(),
+            $this->metadata()
+        );
     }
 
     /**

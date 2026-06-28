@@ -62,6 +62,28 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
     ];
 
     /**
+     * Multimodal chat models that accept image input via the OpenAI-compatible Chat Completions API.
+     *
+     * Unlike the dedicated vision models (LLaVA, Llama 3.2 Vision), which only accept a raw image byte
+     * array on the native run endpoint, these models take images as `image_url` content parts on the
+     * standard Chat Completions endpoint — the same path used for text — so they reuse the full chat
+     * pipeline (system instruction, temperature, etc.).
+     *
+     * `mistral-small-3.1-24b-instruct` is the preferred vision model for image-understanding abilities
+     * such as alt-text generation: it is NOT license-gated (works for every account with no per-account
+     * model agreement) and, unlike the dedicated vision models, reliably follows the structured
+     * accessibility instruction — returning real alt text for informative images and correctly
+     * detecting decorative ones (both verified live against Cloudflare Workers AI).
+     *
+     * @since 1.0.0
+     *
+     * @var array<string, bool>
+     */
+    private const CHAT_VISION_MODELS = [
+        '@cf/mistralai/mistral-small-3.1-24b-instruct' => true,
+    ];
+
+    /**
      * Preferred ordering for well-known text models.
      *
      * Models listed here are surfaced first, in this order (the first entry is what the WordPress AI
@@ -291,6 +313,10 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
     /**
      * Determines whether a chat model additionally accepts image input.
      *
+     * Covers both the dedicated vision models (matched by name) and the multimodal chat models that
+     * take images via `image_url` on the Chat Completions endpoint (the {@see self::CHAT_VISION_MODELS}
+     * allowlist).
+     *
      * @since 1.0.0
      *
      * @param string $modelId The model ID.
@@ -298,6 +324,9 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
      */
     protected function isVisionModel(string $modelId): bool
     {
+        if (isset(self::CHAT_VISION_MODELS[$modelId])) {
+            return true;
+        }
         $id = strtolower($modelId);
         return strpos($id, 'vision') !== false
             || strpos($id, '-vl') !== false

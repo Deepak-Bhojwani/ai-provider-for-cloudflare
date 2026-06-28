@@ -335,4 +335,104 @@ final class CloudflareTextGenerationModelTest extends TestCase
         $this->expectException(ResponseException::class);
         $this->parse($this->makeModel(), (string) json_encode(['id' => 'x']));
     }
+
+    /**
+     * @dataProvider nativeVisionModelProvider
+     */
+    public function testUsesNativeVisionEndpoint(string $modelId, bool $expected): void
+    {
+        $model = $this->makeModel(null, $modelId);
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'usesNativeVisionEndpoint');
+        $method->setAccessible(true);
+        $this->assertSame($expected, $method->invoke($model));
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function nativeVisionModelProvider(): array
+    {
+        return [
+            'llava native' => ['@cf/llava-hf/llava-1.5-7b-hf', true],
+            'llama vision native' => ['@cf/meta/llama-3.2-11b-vision-instruct', true],
+            'mistral multimodal chat' => ['@cf/mistralai/mistral-small-3.1-24b-instruct', false],
+            'plain text model' => ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', false],
+        ];
+    }
+
+    public function testExtractImageBytesReturnsByteArray(): void
+    {
+        $binary = 'ABC'; // bytes 65, 66, 67
+        $file = new File('data:image/png;base64,' . base64_encode($binary), 'image/png');
+        $prompt = [new Message(MessageRoleEnum::user(), [new MessagePart('Describe'), new MessagePart($file)])];
+
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'extractImageBytes');
+        $method->setAccessible(true);
+        $this->assertSame([65, 66, 67], $method->invoke($this->makeModel(), $prompt));
+    }
+
+    public function testExtractImageBytesReturnsNullWithoutImage(): void
+    {
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'extractImageBytes');
+        $method->setAccessible(true);
+        $this->assertNull($method->invoke($this->makeModel(), $this->userPrompt('just text')));
+    }
+
+    public function testBuildVisionPromptCombinesSystemAndText(): void
+    {
+        $config = new ModelConfig();
+        $config->setSystemInstruction('You write alt text.');
+        $model = $this->makeModel($config);
+
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'buildVisionPrompt');
+        $method->setAccessible(true);
+        $prompt = [new Message(MessageRoleEnum::user(), [new MessagePart('Describe this image.')])];
+        $this->assertSame("You write alt text.\n\nDescribe this image.", $method->invoke($model, $prompt));
+    }
+
+    public function testPrepareVisionParamsIncludesPromptImageAndDefaultMaxTokens(): void
+    {
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'prepareVisionParams');
+        $method->setAccessible(true);
+        $prompt = [new Message(MessageRoleEnum::user(), [new MessagePart('Describe')])];
+        /** @var array<string, mixed> $params */
+        $params = $method->invoke($this->makeModel(), $prompt, [1, 2, 3]);
+
+        $this->assertSame('Describe', $params['prompt']);
+        $this->assertSame([1, 2, 3], $params['image']);
+        $this->assertSame(512, $params['max_tokens']);
+    }
+
+    public function testParseNativeVisionResponse(): void
+    {
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'parseNativeResponseToGenerativeAiResult');
+        $method->setAccessible(true);
+        $body = (string) json_encode(['result' => ['response' => 'A yellow circle on blue.'], 'success' => true]);
+        /** @var \WordPress\AiClient\Results\DTO\GenerativeAiResult $result */
+        $result = $method->invoke($this->makeModel(), new Response(200, [], $body));
+
+        $this->assertSame('A yellow circle on blue.', $result->toText());
+        $this->assertTrue($result->getCandidates()[0]->getFinishReason()->isStop());
+    }
+
+    public function testParseNativeVisionResponseAcceptsDescriptionKey(): void
+    {
+        // Image-to-text models (e.g. LLaVA) return the text under result.description, not result.response.
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'parseNativeResponseToGenerativeAiResult');
+        $method->setAccessible(true);
+        $body = (string) json_encode(['result' => ['description' => 'A cat on a sofa.'], 'success' => true]);
+        /** @var \WordPress\AiClient\Results\DTO\GenerativeAiResult $result */
+        $result = $method->invoke($this->makeModel(), new Response(200, [], $body));
+
+        $this->assertSame('A cat on a sofa.', $result->toText());
+        $this->assertTrue($result->getCandidates()[0]->getFinishReason()->isStop());
+    }
+
+    public function testParseNativeVisionResponseMissingThrows(): void
+    {
+        $method = new ReflectionMethod(CloudflareTextGenerationModel::class, 'parseNativeResponseToGenerativeAiResult');
+        $method->setAccessible(true);
+        $this->expectException(ResponseException::class);
+        $method->invoke($this->makeModel(), new Response(200, [], (string) json_encode(['result' => []])));
+    }
 }
