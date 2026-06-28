@@ -18,8 +18,8 @@ Cloudflare Workers AI offers a free daily allocation (Neurons) on the free plan,
 
 **Features:**
 
-* Text generation with Cloudflare-hosted chat models (Llama, Mistral, Gemma, Qwen, DeepSeek, and more)
-* Image generation with Cloudflare-hosted FLUX (FLUX.1 [schnell])
+* Text generation with Cloudflare-hosted chat models (Llama, Mistral, Gemma, Qwen, DeepSeek, GPT-OSS, and more)
+* Image generation with Cloudflare-hosted FLUX models (FLUX.1 [schnell] and FLUX.2 [dev] / [klein])
 * Multimodal image input on vision-capable models
 * JSON / structured output support (on models that support JSON mode)
 * Function calling (tool) support (on models that support function calling)
@@ -63,11 +63,11 @@ No. This plugin requires the PHP AI Client. It provides the Cloudflare-specific 
 
 = Which models are supported? =
 
-The chat (text generation) models from Cloudflare's live catalog (Llama, Mistral, Gemma, Qwen, DeepSeek, and more), including vision-capable models that also accept image input, plus the FLUX.1 [schnell] image generation model. JSON mode and function calling are available on the subset of models that support them.
+The chat (text generation) models from Cloudflare's live catalog (Llama, Mistral, Gemma, Qwen, DeepSeek, GPT-OSS, and more), including vision-capable models that also accept image input, plus the FLUX.1 [schnell], FLUX.2 [dev], and FLUX.2 [klein] image generation models. JSON mode and function calling are available on the subset of models that support them.
 
 = Does this plugin generate images? =
 
-Yes. It supports the Cloudflare-hosted FLUX.1 [schnell] image generation model. Vision-capable chat models can additionally accept images as input.
+Yes. It supports the Cloudflare-hosted FLUX.1 [schnell] and FLUX.2 ([dev], [klein-4b], [klein-9b]) image generation models. Vision-capable chat models can additionally accept images as input.
 
 = Is there a free tier? =
 

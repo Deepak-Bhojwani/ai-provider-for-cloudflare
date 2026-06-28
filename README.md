@@ -74,11 +74,11 @@ echo $result->toText();
 ## Supported Models
 
 - **Text generation** — chat models from Cloudflare's live catalog (Llama, Mistral, Gemma, Qwen, DeepSeek, and more), with image input on vision-capable models. The catalog is account-accurate, so only models your account can call are surfaced.
-- **Image generation** — the Cloudflare-hosted FLUX.1 [schnell] model, served via the Workers AI run endpoint.
+- **Image generation** — the Cloudflare-hosted FLUX.1 [schnell] and FLUX.2 ([dev], [klein-4b], [klein-9b]) models, served via the Workers AI run endpoint.
 
 > **Text API:** text generation uses Cloudflare's OpenAI-compatible Chat Completions endpoint (`…/ai/v1/chat/completions`). JSON mode and function calling are available on the subset of Workers AI models that support them.
 >
-> **Image API:** image generation uses the native Workers AI run endpoint (`…/ai/run/{model}`), which returns the image as base64 JSON. Only FLUX models that return base64 JSON are exposed; Stable Diffusion variants that stream raw image bytes are not (yet) included.
+> **Image API:** image generation uses the native Workers AI run endpoint (`…/ai/run/{model}`), which returns the image as base64 JSON. FLUX.1 [schnell] uses a JSON request body; FLUX.2 models use a multipart/form-data body with configurable dimensions. Stable Diffusion variants that stream raw image bytes are not (yet) included.
 
 See the [Cloudflare Workers AI model catalog](https://developers.cloudflare.com/workers-ai/models/) for the full published list.
 

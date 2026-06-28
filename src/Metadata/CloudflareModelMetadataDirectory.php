@@ -56,6 +56,9 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
      */
     private const IMAGE_MODELS = [
         '@cf/black-forest-labs/flux-1-schnell' => true,
+        '@cf/black-forest-labs/flux-2-dev' => true,
+        '@cf/black-forest-labs/flux-2-klein-4b' => true,
+        '@cf/black-forest-labs/flux-2-klein-9b' => true,
     ];
 
     /**
@@ -71,14 +74,17 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
      * @var list<string>
      */
     private const TEXT_MODEL_PRIORITY = [
-        '@cf/meta/llama-3.1-8b-instruct',
         '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+        '@cf/meta/llama-3.1-8b-instruct-fp8',
+        '@cf/meta/llama-4-scout-17b-16e-instruct',
         '@cf/meta/llama-3.2-3b-instruct',
         '@cf/meta/llama-3.2-1b-instruct',
         '@cf/mistralai/mistral-small-3.1-24b-instruct',
         '@cf/qwen/qwen2.5-coder-32b-instruct',
+        '@cf/qwen/qwq-32b',
         '@cf/deepseek-ai/deepseek-r1-distill-qwen-32b',
-        '@hf/nousresearch/hermes-2-pro-mistral-7b',
+        '@cf/openai/gpt-oss-120b',
+        '@cf/google/gemma-4-26b-a4b-it',
     ];
 
     /**
