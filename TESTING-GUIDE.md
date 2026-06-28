@@ -60,26 +60,42 @@ If you ever lose it, just create a new one and delete the old one.
 
 ---
 
-## Part E — Add both values to WordPress
+## Part E — Give WordPress both values
 
-Edit your site's `wp-config.php` (above the line that says
-`/* That's all, stop editing! */`) and add:
+The account ID and token can be provided two ways. Pick one.
+
+### Option 1 — Combined in the API key field (recommended, no file editing)
+
+On the AI provider/connector screen, in the **Cloudflare** API key field, paste the
+account ID and token joined by a colon:
+
+```
+account-id:api-token
+```
+
+For example: `0123456789abcdef0123456789abcdef:cfut_xxxx...xxxx`.
+
+The plugin splits on the first colon (account IDs are 32-character hex strings),
+uses the left part for the request URL and the right part as the Bearer token.
+
+### Option 2 — Constants in `wp-config.php`
+
+Put the token in the key and the account ID in a constant (above
+`/* That's all, stop editing! */`):
 
 ```php
 define( 'CLOUDFLARE_API_KEY', 'paste-your-workers-ai-api-token-here' );
 define( 'CLOUDFLARE_ACCOUNT_ID', 'paste-your-account-id-here' );
 ```
 
-Notes:
-- `CLOUDFLARE_API_KEY` holds the **token** from Part D.
-- `CLOUDFLARE_ACCOUNT_ID` holds the **account ID** from Part C.
-- Alternatively you can set them as server environment variables of the same
-  names (e.g. in your host panel or a `.env` consumed by your stack). Constants in
-  `wp-config.php` are the simplest for most sites.
-- Keep the **token** out of version control. The account ID is fine to commit.
+You can also use server environment variables of the same names.
 
-If the PHP AI Client is present but the account ID is missing, the plugin shows an
-admin notice on the Dashboard/Plugins screens telling you to set it.
+Notes:
+- Keep the **token** out of version control (and out of the wp.org SVN). The
+  account ID is not secret.
+- If the account ID is wrong or missing, the Cloudflare provider simply shows as
+  unavailable on the connector screen (no models load) — that is your signal to
+  fix it.
 
 ---
 

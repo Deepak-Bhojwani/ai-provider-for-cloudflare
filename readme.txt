@@ -42,7 +42,10 @@ This plugin is a provider add-on: on its own it does nothing visible. It only ta
 1. Upload the plugin files to `/wp-content/plugins/ai-provider-for-cloudflare/`, or install through the WordPress plugins screen.
 2. Activate the plugin through the 'Plugins' menu in WordPress.
 3. Ensure the PHP AI Client is available (bundled with WordPress 7.0, or via the WordPress AI plugin / the wordpress/php-ai-client package on WordPress 6.9).
-4. Configure your Cloudflare credentials in `wp-config.php` (or as environment variables). Cloudflare needs **two** values — an API token and your account ID:
+4. Configure your Cloudflare credentials. Cloudflare needs two values — your account ID and an API token — because the account ID is part of every Cloudflare API URL. Provide them in either of these ways:
+
+* **On the AI provider screen (recommended):** in the Cloudflare API key field, enter both values joined by a colon, as `account-id:api-token` (for example `0123abcd...:cfut_...`). No file editing is needed.
+* **In `wp-config.php`:** put the token in the key and the account ID in a constant (or set environment variables of the same names):
 
     define( 'CLOUDFLARE_API_KEY', 'your-workers-ai-api-token' );
     define( 'CLOUDFLARE_ACCOUNT_ID', 'your-account-id' );
@@ -55,7 +58,7 @@ Sign in at [dash.cloudflare.com](https://dash.cloudflare.com), open Workers AI, 
 
 = Why do I need an account ID as well as a token? =
 
-Cloudflare's API URL includes your account ID (for example `…/accounts/{account_id}/ai/…`), so the plugin cannot make any request without it. Set it via the `CLOUDFLARE_ACCOUNT_ID` constant. The account ID is not a secret, but it is required.
+Cloudflare's API URL includes your account ID (for example `…/accounts/{account_id}/ai/…`), so the plugin cannot make any request without it, and a Workers AI token cannot reveal the account ID on its own. The easiest way is to enter `account-id:api-token` in the API key field; alternatively set the `CLOUDFLARE_ACCOUNT_ID` constant and put just the token in the key. The account ID is not a secret, but it is required.
 
 = Does this plugin work without the PHP AI Client? =
 

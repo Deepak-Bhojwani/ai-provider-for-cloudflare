@@ -29,14 +29,10 @@ msgstr ""
 msgid "Deepak Bhojwani"
 msgstr ""
 
-#: ai-provider-for-cloudflare.php:103
+#: ai-provider-for-cloudflare.php:106
 msgid "AI Provider for Cloudflare requires the PHP AI Client, which is bundled with WordPress 7.0 or the WordPress AI plugin. Please install and activate it to enable the Cloudflare provider."
 msgstr ""
 
-#: ai-provider-for-cloudflare.php:116
-msgid "AI Provider for Cloudflare needs your Cloudflare account ID. Define the CLOUDFLARE_ACCOUNT_ID constant (and a CLOUDFLARE_API_KEY token) in wp-config.php to enable the Cloudflare provider."
-msgstr ""
-
-#: src/Provider/CloudflareProvider.php:128
+#: src/Provider/CloudflareProvider.php:236
 msgid "Text generation with Cloudflare Workers AI models (Llama, Mistral, Gemma, Qwen) and image generation with FLUX."
 msgstr ""

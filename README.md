@@ -28,7 +28,17 @@ composer require dbplugins/ai-provider-for-cloudflare
 
 ## Configuration
 
-Cloudflare needs **two** values because its API URL embeds the account ID. Set both via constants (or environment variables of the same name):
+Cloudflare needs **two** values because its API URL embeds the account ID, and a Workers AI token cannot reveal the account ID on its own. Provide them in either of two ways:
+
+**Combined in the API key (recommended — works with the single API-key field on the AI connector screen):**
+
+```
+account-id:api-token
+```
+
+For example `0123abcd...:cfut_...`. The plugin splits on the first colon (account IDs are 32-character hex strings) and authenticates with the token.
+
+**Or as constants / environment variables:**
 
 ```php
 define( 'CLOUDFLARE_API_KEY', 'your-workers-ai-api-token' );

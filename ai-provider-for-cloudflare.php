@@ -58,40 +58,41 @@ function register_provider(): void
 add_action('init', __NAMESPACE__ . '\\register_provider', 5);
 
 /**
- * AJAX action name used to dismiss the admin notices.
+ * AJAX action name used to dismiss the missing-client notice.
  *
  * @since 1.0.0
  */
 const DISMISS_NOTICE_ACTION = 'ai_provider_for_cloudflare_dismiss_notice';
 
 /**
- * Map of notice keys to the user meta key recording their per-user dismissal.
+ * User meta key storing the per-user dismissal of the missing-client notice.
  *
  * @since 1.0.0
- *
- * @var array<string, string>
  */
-const NOTICE_META_KEYS = [
-    'client' => 'ai_provider_for_cloudflare_client_notice_dismissed',
-    'account' => 'ai_provider_for_cloudflare_account_notice_dismissed',
-];
+const DISMISS_NOTICE_META = 'ai_provider_for_cloudflare_notice_dismissed';
 
 /**
- * Shows an admin notice when the plugin cannot operate yet.
+ * Shows an admin notice when the PHP AI Client is not available.
  *
- * Two conditions are surfaced, each as a dismissible, per-user notice scoped to the Dashboard and
- * Plugins screens:
+ * The provider can only register when the AI Client is present (bundled with WordPress 7.0 or the
+ * WordPress AI plugin). Without it the plugin degrades gracefully; this notice tells administrators
+ * why nothing is happening. It is scoped to the Dashboard and Plugins screens and is dismissible per
+ * user.
  *
- * 1. The PHP AI Client is not available (bundled with WordPress 7.0 or the WordPress AI plugin).
- * 2. The AI Client is present, but no Cloudflare account ID has been configured. Cloudflare's API
- *    URL embeds the account ID, so without it no request can be made.
+ * The Cloudflare account ID is supplied with the API key (as `{account_id}:{token}`) or via the
+ * CLOUDFLARE_ACCOUNT_ID constant, so it is not surfaced here; an invalid/missing account ID surfaces
+ * naturally as the provider being unavailable on the AI connector screen.
  *
  * @since 1.0.0
  *
  * @return void
  */
-function maybe_show_admin_notice(): void
+function maybe_show_missing_client_notice(): void
 {
+    if (class_exists(AiClient::class)) {
+        return;
+    }
+
     if (!current_user_can('manage_options')) {
         return;
     }
@@ -102,58 +103,20 @@ function maybe_show_admin_notice(): void
         return;
     }
 
-    if (!class_exists(AiClient::class)) {
-        render_notice(
-            'client',
-            __(
-                // phpcs:ignore Generic.Files.LineLength.TooLong -- Translatable strings must not be split.
-                'AI Provider for Cloudflare requires the PHP AI Client, which is bundled with WordPress 7.0 or the WordPress AI plugin. Please install and activate it to enable the Cloudflare provider.',
-                'ai-provider-for-cloudflare'
-            )
-        );
-        return;
-    }
-
-    if (!CloudflareProvider::hasAccountId()) {
-        render_notice(
-            'account',
-            __(
-                // phpcs:ignore Generic.Files.LineLength.TooLong -- Translatable strings must not be split.
-                'AI Provider for Cloudflare needs your Cloudflare account ID. Define the CLOUDFLARE_ACCOUNT_ID constant (and a CLOUDFLARE_API_KEY token) in wp-config.php to enable the Cloudflare provider.',
-                'ai-provider-for-cloudflare'
-            )
-        );
-    }
-}
-
-add_action('admin_notices', __NAMESPACE__ . '\\maybe_show_admin_notice');
-
-/**
- * Renders a single dismissible admin notice for the given key.
- *
- * @since 1.0.0
- *
- * @param string $key     The notice key, used to record dismissal. One of the NOTICE_META_KEYS keys.
- * @param string $message The already-translated, human-readable notice message.
- * @return void
- */
-function render_notice(string $key, string $message): void
-{
-    if (!isset(NOTICE_META_KEYS[$key])) {
-        return;
-    }
-
     // Respect a previous per-user dismissal.
-    if (get_user_meta(get_current_user_id(), NOTICE_META_KEYS[$key], true)) {
+    if (get_user_meta(get_current_user_id(), DISMISS_NOTICE_META, true)) {
         return;
     }
 
     printf(
         // phpcs:ignore Generic.Files.LineLength.TooLong -- Static notice markup.
-        '<div id="ai-provider-for-cloudflare-notice" class="notice notice-warning is-dismissible" data-nonce="%s" data-notice="%s"><p>%s</p></div>',
+        '<div id="ai-provider-for-cloudflare-notice" class="notice notice-warning is-dismissible" data-nonce="%s"><p>%s</p></div>',
         esc_attr(wp_create_nonce(DISMISS_NOTICE_ACTION)),
-        esc_attr($key),
-        esc_html($message)
+        esc_html__(
+            // phpcs:ignore Generic.Files.LineLength.TooLong -- Translatable strings must not be split.
+            'AI Provider for Cloudflare requires the PHP AI Client, which is bundled with WordPress 7.0 or the WordPress AI plugin. Please install and activate it to enable the Cloudflare provider.',
+            'ai-provider-for-cloudflare'
+        )
     );
 
     // Persist the dismissal when the user clicks the notice's "X" (no jQuery dependency).
@@ -165,20 +128,21 @@ function render_notice(string $key, string $message): void
         . "var b=new FormData();"
         . "b.append('action'," . wp_json_encode(DISMISS_NOTICE_ACTION) . ");"
         . "b.append('nonce',n.getAttribute('data-nonce'));"
-        . "b.append('notice',n.getAttribute('data-notice'));"
         . "fetch(window.ajaxurl,{method:'POST',credentials:'same-origin',body:b});"
         . "});"
     );
 }
 
+add_action('admin_notices', __NAMESPACE__ . '\\maybe_show_missing_client_notice');
+
 /**
- * Persists the per-user dismissal of an admin notice.
+ * Persists the per-user dismissal of the missing-client notice.
  *
  * @since 1.0.0
  *
  * @return void
  */
-function dismiss_notice(): void
+function dismiss_missing_client_notice(): void
 {
     if (!current_user_can('manage_options')) {
         wp_send_json_error(null, 403);
@@ -186,14 +150,9 @@ function dismiss_notice(): void
 
     check_ajax_referer(DISMISS_NOTICE_ACTION, 'nonce');
 
-    $key = isset($_POST['notice']) ? sanitize_key(wp_unslash($_POST['notice'])) : '';
-    if (!isset(NOTICE_META_KEYS[$key])) {
-        wp_send_json_error(null, 400);
-    }
-
-    update_user_meta(get_current_user_id(), NOTICE_META_KEYS[$key], 1);
+    update_user_meta(get_current_user_id(), DISMISS_NOTICE_META, 1);
 
     wp_send_json_success();
 }
 
-add_action('wp_ajax_' . DISMISS_NOTICE_ACTION, __NAMESPACE__ . '\\dismiss_notice');
+add_action('wp_ajax_' . DISMISS_NOTICE_ACTION, __NAMESPACE__ . '\\dismiss_missing_client_notice');

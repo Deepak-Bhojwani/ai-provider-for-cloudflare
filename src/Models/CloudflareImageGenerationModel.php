@@ -120,7 +120,10 @@ class CloudflareImageGenerationModel extends AbstractApiBasedModel implements Im
         $candidateCount = $config->getCandidateCount();
         $iterations = (is_int($candidateCount) && $candidateCount > 0) ? $candidateCount : 1;
 
-        $url = CloudflareProvider::url('run/' . $this->metadata()->getId());
+        // Resolve the account ID and the token (the API key may carry a combined "{account_id}:{token}").
+        [$accountId, $authentication] = CloudflareProvider::resolveCredentials($this->getRequestAuthentication());
+
+        $url = CloudflareProvider::aiUrl($accountId, 'run/' . $this->metadata()->getId());
         $requestOptions = $this->resolveRequestOptions();
 
         $candidates = [];
@@ -134,7 +137,7 @@ class CloudflareImageGenerationModel extends AbstractApiBasedModel implements Im
             $request = $this->buildRequest($url, $iterationParams, $profile, $requestOptions);
 
             // Add authentication credentials to the request.
-            $request = $this->getRequestAuthentication()->authenticateRequest($request);
+            $request = $authentication->authenticateRequest($request);
 
             $response = $httpTransporter->send($request);
             ResponseUtil::throwIfNotSuccessful($response);

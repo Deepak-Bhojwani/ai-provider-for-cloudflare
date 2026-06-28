@@ -83,16 +83,19 @@ class CloudflareTextGenerationModel extends AbstractApiBasedModel implements Tex
 
         $params = $this->prepareGenerateTextParams($prompt);
 
+        // Resolve the account ID and the token (the API key may carry a combined "{account_id}:{token}").
+        [$accountId, $authentication] = CloudflareProvider::resolveCredentials($this->getRequestAuthentication());
+
         $request = new Request(
             HttpMethodEnum::POST(),
-            CloudflareProvider::url('v1/chat/completions'),
+            CloudflareProvider::aiUrl($accountId, 'v1/chat/completions'),
             ['Content-Type' => 'application/json'],
             $params,
             $this->getRequestOptions()
         );
 
         // Add authentication credentials to the request.
-        $request = $this->getRequestAuthentication()->authenticateRequest($request);
+        $request = $authentication->authenticateRequest($request);
 
         // Send and process the request.
         $response = $httpTransporter->send($request);

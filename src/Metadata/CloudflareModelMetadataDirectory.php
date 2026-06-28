@@ -90,9 +90,41 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
     /**
      * {@inheritDoc}
      *
-     * The parent's OpenAI-compatible listing requests the `models` path; Cloudflare exposes its
-     * catalog at `models/search` instead, so that path is rewritten here. A generous page size is
-     * requested so the full catalog arrives in a single response.
+     * Overridden so the listing request targets Cloudflare's `models/search` endpoint (with the
+     * account ID resolved from the combined API key or the constant) and is authenticated with the
+     * token parsed out of that key.
+     *
+     * @since 1.0.0
+     *
+     * @return array<string, ModelMetadata> Map of model ID to model metadata.
+     */
+    protected function sendListModelsRequest(): array
+    {
+        // Resolve the account ID and the token (the API key may carry a combined "{account_id}:{token}").
+        [$accountId, $authentication] = CloudflareProvider::resolveCredentials($this->getRequestAuthentication());
+
+        $request = new Request(
+            HttpMethodEnum::GET(),
+            CloudflareProvider::aiUrl($accountId, 'models/search?per_page=200'),
+            ['Accept' => 'application/json']
+        );
+        $request = $authentication->authenticateRequest($request);
+
+        $response = $this->getHttpTransporter()->send($request);
+        $this->throwIfNotSuccessful($response);
+
+        $modelMetadataMap = [];
+        foreach ($this->parseResponseToModelMetadataList($response) as $modelMetadata) {
+            $modelMetadataMap[$modelMetadata->getId()] = $modelMetadata;
+        }
+        return $modelMetadataMap;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Not used directly (the listing flow is handled by {@see sendListModelsRequest()}); implemented
+     * to satisfy the abstract contract. Builds a request against the resolved account base URL.
      *
      * @since 1.0.0
      */
@@ -104,7 +136,7 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
 
         return new Request(
             $method,
-            CloudflareProvider::url($path),
+            CloudflareProvider::aiUrl(CloudflareProvider::configuredAccountId(), $path),
             $headers,
             $data
         );
