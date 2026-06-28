@@ -34,5 +34,5 @@ msgid "AI Provider for Cloudflare requires the PHP AI Client, which is bundled w
 msgstr ""
 
 #: src/Provider/CloudflareProvider.php:236
-msgid "Text generation with Cloudflare Workers AI models (Llama, Mistral, Gemma, Qwen) and image generation with FLUX."
+msgid "Text and image generation with Cloudflare Workers AI (Llama, Mistral, Qwen, FLUX). Enter your API key as account_id:token (your Cloudflare account ID and API token joined by a colon)."
 msgstr ""

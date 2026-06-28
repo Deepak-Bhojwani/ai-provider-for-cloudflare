@@ -212,10 +212,10 @@ class CloudflareProvider extends AbstractApiProvider
             // For WordPress, we should translate the description.
             if (function_exists('__')) {
                 // phpcs:ignore Generic.Files.LineLength.TooLong
-                $providerMetadataArgs[] = __('Text generation with Cloudflare Workers AI models (Llama, Mistral, Gemma, Qwen) and image generation with FLUX.', 'ai-provider-for-cloudflare');
+                $providerMetadataArgs[] = __('Text and image generation with Cloudflare Workers AI (Llama, Mistral, Qwen, FLUX). Enter your API key as account_id:token (your Cloudflare account ID and API token joined by a colon).', 'ai-provider-for-cloudflare');
             } else {
                 // phpcs:ignore Generic.Files.LineLength.TooLong -- Description literal, kept in sync with the translated string above.
-                $providerMetadataArgs[] = 'Text generation with Cloudflare Workers AI models (Llama, Mistral, Gemma, Qwen) and image generation with FLUX.';
+                $providerMetadataArgs[] = 'Text and image generation with Cloudflare Workers AI (Llama, Mistral, Qwen, FLUX). Enter your API key as account_id:token (your Cloudflare account ID and API token joined by a colon).';
             }
         }
         // Provider logoPath support was added in 1.3.0.
