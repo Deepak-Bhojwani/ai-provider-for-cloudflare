@@ -1,0 +1,10 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 8
+    paths:
+        - src
+        - ai-provider-for-cloudflare.php
+        - uninstall.php
+    treatPhpDocTypesAsCertain: false

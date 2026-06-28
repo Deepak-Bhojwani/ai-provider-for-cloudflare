@@ -1,0 +1,20 @@
+# Files and directories that should NOT ship in the distributed plugin zip / SVN trunk.
+/.git
+/.github
+/.gitignore
+/.distignore
+/.wordpress-org
+/node_modules
+/vendor
+/tests
+composer.json
+composer.lock
+composer.phar
+phpcs.xml.dist
+phpstan.neon.dist
+phpunit.xml.dist
+MASTER-PLAN.md
+TESTING-GUIDE.md
+README.md
+.phpunit.result.cache
+.phpcs.cache

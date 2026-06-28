@@ -1,0 +1,101 @@
+=== AI Provider for Cloudflare ===
+Contributors: deepakbhojwani
+Tags: ai, cloudflare, workers-ai, llama, connector
+Requires at least: 6.9
+Tested up to: 7.0
+Stable tag: 1.0.0
+Requires PHP: 7.4
+License: GPL-2.0-or-later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+AI Provider for Cloudflare Workers AI for the PHP AI Client SDK. A free daily allocation unlocks Llama, Mistral, Gemma, Qwen and FLUX image models.
+
+== Description ==
+
+This plugin adds Cloudflare Workers AI as a provider for the PHP AI Client SDK. It enables WordPress sites and plugins built on the AI Client to use Cloudflare-hosted models for text and image generation, running on Cloudflare's global edge network.
+
+Cloudflare Workers AI offers a free daily allocation (Neurons) on the free plan, and a single API token works across many hosted chat models (Llama, Mistral, Gemma, Qwen, DeepSeek, and more) as well as FLUX image generation.
+
+**Features:**
+
+* Text generation with Cloudflare-hosted chat models (Llama, Mistral, Gemma, Qwen, DeepSeek, and more)
+* Image generation with Cloudflare-hosted FLUX (FLUX.1 [schnell])
+* Multimodal image input on vision-capable models
+* JSON / structured output support (on models that support JSON mode)
+* Function calling (tool) support (on models that support function calling)
+* Reasoning ("thinking") model support
+* Automatic provider registration with the PHP AI Client
+
+The model list is read live from Cloudflare's model catalog, which is account-accurate, so only models your account can actually call are surfaced.
+
+**Requirements:**
+
+* PHP 7.4 or higher
+* For WordPress 6.9, the [wordpress/php-ai-client](https://github.com/WordPress/php-ai-client) package must be installed
+* For WordPress 7.0 and above, no additional changes are required
+* A free Cloudflare account with Workers AI (an API token and your account ID)
+
+This plugin is a provider add-on: on its own it does nothing visible. It only takes effect once the PHP AI Client is available and another plugin (or your code) makes an AI request using the `cloudflare` provider.
+
+== Installation ==
+
+1. Upload the plugin files to `/wp-content/plugins/ai-provider-for-cloudflare/`, or install through the WordPress plugins screen.
+2. Activate the plugin through the 'Plugins' menu in WordPress.
+3. Ensure the PHP AI Client is available (bundled with WordPress 7.0, or via the WordPress AI plugin / the wordpress/php-ai-client package on WordPress 6.9).
+4. Configure your Cloudflare credentials in `wp-config.php` (or as environment variables). Cloudflare needs **two** values — an API token and your account ID:
+
+    define( 'CLOUDFLARE_API_KEY', 'your-workers-ai-api-token' );
+    define( 'CLOUDFLARE_ACCOUNT_ID', 'your-account-id' );
+
+== Frequently Asked Questions ==
+
+= How do I get a Cloudflare API token and account ID? =
+
+Sign in at [dash.cloudflare.com](https://dash.cloudflare.com), open Workers AI, and choose "Use REST API". From there you can create a Workers AI API token (it needs both the "Workers AI - Read" and "Workers AI - Edit" permissions) and copy your account ID, which is shown on the same page.
+
+= Why do I need an account ID as well as a token? =
+
+Cloudflare's API URL includes your account ID (for example `…/accounts/{account_id}/ai/…`), so the plugin cannot make any request without it. Set it via the `CLOUDFLARE_ACCOUNT_ID` constant. The account ID is not a secret, but it is required.
+
+= Does this plugin work without the PHP AI Client? =
+
+No. This plugin requires the PHP AI Client. It provides the Cloudflare-specific implementation that the PHP AI Client uses, and registers itself automatically when the client is available.
+
+= Which models are supported? =
+
+The chat (text generation) models from Cloudflare's live catalog (Llama, Mistral, Gemma, Qwen, DeepSeek, and more), including vision-capable models that also accept image input, plus the FLUX.1 [schnell] image generation model. JSON mode and function calling are available on the subset of models that support them.
+
+= Does this plugin generate images? =
+
+Yes. It supports the Cloudflare-hosted FLUX.1 [schnell] image generation model. Vision-capable chat models can additionally accept images as input.
+
+= Is there a free tier? =
+
+Cloudflare Workers AI includes a free daily allocation on the free plan. Usage beyond that requires the Workers Paid plan. See Cloudflare's pricing for current limits.
+
+= Is this plugin affiliated with Cloudflare? =
+
+No. Cloudflare and Workers AI are trademarks of Cloudflare, Inc. This plugin is an independent integration and is not affiliated with, endorsed by, or sponsored by Cloudflare, Inc.
+
+== External services ==
+
+This plugin connects to the Cloudflare Workers AI API to provide AI text and image generation. It is required for the plugin's core functionality and only runs when you (or a plugin using the PHP AI Client) trigger an AI request.
+
+- What it does: sends your prompt text, model selection, and generation parameters to Cloudflare's Workers AI inference API and receives the generated text or image.
+- When: only when an AI request is made via the PHP AI Client using the `cloudflare` provider. No data is sent on page load or in the background.
+- Data sent: the prompt/messages you provide, the chosen model ID, generation parameters, and your Cloudflare API token (as an Authorization header) for authentication. The request URL includes your Cloudflare account ID.
+- Service: Cloudflare Workers AI — endpoint `api.cloudflare.com`.
+  - Terms of Service: https://www.cloudflare.com/website-terms/
+  - Privacy Policy: https://www.cloudflare.com/privacypolicy/
+
+Cloudflare and Workers AI are trademarks of Cloudflare, Inc. This plugin is an independent integration and is not affiliated with, endorsed by, or sponsored by Cloudflare, Inc.
+
+== Changelog ==
+
+= 1.0.0 =
+
+* Initial release.
+* Text generation with Cloudflare Workers AI chat models via the OpenAI-compatible Chat Completions API.
+* Image generation with the Cloudflare-hosted FLUX.1 [schnell] model via the Workers AI run endpoint.
+* Live model catalog (account-accurate) — only models your account can call are surfaced.
+* Image input on vision models, JSON output, function calling, and reasoning support.

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<ruleset name="AI Provider for Cloudflare">
+    <description>Coding standards for the AI Provider for Cloudflare plugin (PSR-12, matching the PHP AI Client provider packages).</description>
+
+    <file>.</file>
+
+    <exclude-pattern>/vendor/*</exclude-pattern>
+    <exclude-pattern>/node_modules/*</exclude-pattern>
+    <exclude-pattern>/tests/*</exclude-pattern>
+
+    <arg name="extensions" value="php"/>
+    <arg name="colors"/>
+    <arg value="sp"/>
+
+    <!-- PSR-12, the standard followed by the official AI provider packages. -->
+    <rule ref="PSR12"/>
+
+    <!-- The main plugin file is the bootstrap: it both defines functions and hooks them. -->
+    <rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
+        <exclude-pattern>ai-provider-for-cloudflare.php</exclude-pattern>
+    </rule>
+
+    <!-- Check for PHP 7.4+ compatibility (relies on WordPress polyfills at runtime). -->
+    <config name="testVersion" value="7.4-"/>
+    <rule ref="PHPCompatibilityWP"/>
+</ruleset>
