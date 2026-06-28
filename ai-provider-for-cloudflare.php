@@ -25,6 +25,8 @@ declare(strict_types=1);
 namespace WordPress\CloudflareAiProvider;
 
 use WordPress\AiClient\AiClient;
+use WordPress\AiClient\Providers\Http\DTO\ApiKeyRequestAuthentication;
+use WordPress\CloudflareAiProvider\Metadata\CloudflareModelMetadataDirectory;
 use WordPress\CloudflareAiProvider\Provider\CloudflareProvider;
 
 if (!defined('ABSPATH')) {
@@ -56,6 +58,90 @@ function register_provider(): void
 }
 
 add_action('init', __NAMESPACE__ . '\\register_provider', 5);
+
+/**
+ * Determines whether usable Cloudflare credentials are configured.
+ *
+ * Credentials are usable when an API key is set (via the AI connector screen or the registry) and an
+ * account ID can be resolved from it — either embedded in the key as `{account_id}:{token}` or supplied
+ * through the CLOUDFLARE_ACCOUNT_ID constant/environment variable.
+ *
+ * @since 1.0.0
+ *
+ * @return bool True when both a token and an account ID are available.
+ */
+function credentials_configured(): bool
+{
+    if (!class_exists(AiClient::class)) {
+        return false;
+    }
+
+    try {
+        $auth = AiClient::defaultRegistry()->getProviderRequestAuthentication(CloudflareProvider::class);
+    } catch (\Throwable $e) {
+        return false;
+    }
+
+    if (!$auth instanceof ApiKeyRequestAuthentication) {
+        return false;
+    }
+
+    $key = (string) $auth->getApiKey();
+    if ($key === '') {
+        return false;
+    }
+
+    [$accountId, $token] = CloudflareProvider::parseCredential($key);
+
+    return $accountId !== '' && $token !== '';
+}
+
+/**
+ * Prepends Cloudflare to the WordPress AI plugin's preferred text-model list.
+ *
+ * The `wpai_preferred_text_models` filter is provided by the WordPress "AI" plugin and consumed by
+ * every ability that calls `get_preferred_models_for_text_generation()` (excerpt generation, comment
+ * moderation, and so on). Each entry is a `[provider_id, model_id]` tuple tried in order; the first
+ * available provider wins. Prepending Cloudflare means a site that has only configured Cloudflare gets
+ * working AI features out of the box, without choosing a provider per feature.
+ *
+ * The entry is only added when credentials are configured, so an unconfigured provider is never queued
+ * ahead of the built-in fallbacks (which would make the first request fail).
+ *
+ * @since 1.0.0
+ *
+ * @param mixed $models Existing preference list (expected list<array{0: string, 1: string}>).
+ * @return array<int, array{0: string, 1: string}> The filtered preference list.
+ */
+function filter_preferred_text_models($models): array
+{
+    if (!is_array($models)) {
+        $models = [];
+    }
+
+    if (!credentials_configured()) {
+        return $models;
+    }
+
+    $entry = ['cloudflare', CloudflareModelMetadataDirectory::DEFAULT_TEXT_MODEL];
+
+    foreach ($models as $candidate) {
+        if (
+            is_array($candidate)
+            && isset($candidate[0], $candidate[1])
+            && $candidate[0] === $entry[0]
+            && $candidate[1] === $entry[1]
+        ) {
+            return $models;
+        }
+    }
+
+    array_unshift($models, $entry);
+
+    return $models;
+}
+
+add_filter('wpai_preferred_text_models', __NAMESPACE__ . '\\filter_preferred_text_models', 5);
 
 /**
  * AJAX action name used to dismiss the missing-client notice.

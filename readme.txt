@@ -8,23 +8,25 @@ Requires PHP: 7.4
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-AI Provider for Cloudflare Workers AI for the PHP AI Client SDK. A free daily allocation unlocks Llama, Mistral, Gemma, Qwen and FLUX image models.
+Cloudflare Workers AI for the WordPress AI Client — text generation, FLUX images, and AI alt text on Cloudflare's free edge.
 
 == Description ==
 
-This plugin adds Cloudflare Workers AI as a provider for the PHP AI Client SDK. It enables WordPress sites and plugins built on the AI Client to use Cloudflare-hosted models for text and image generation, running on Cloudflare's global edge network.
+This plugin adds Cloudflare Workers AI as a provider for the WordPress AI Client. Unlike text-only connectors, it brings **three** capabilities to any AI-Client-powered feature, plugin, or theme — **text generation, image generation, and image understanding (vision / alt text)** — all running on Cloudflare's global edge network.
 
-Cloudflare Workers AI offers a free daily allocation (Neurons) on the free plan, and a single API token works across many hosted chat models (Llama, Mistral, Gemma, Qwen, DeepSeek, and more) as well as FLUX image generation.
+Cloudflare Workers AI offers a free daily allocation (Neurons) on the free plan, and a single API token works across many hosted models — chat (Llama, Mistral, Gemma, Qwen, DeepSeek, and more), FLUX image generation, and multimodal vision.
 
-**Features:**
+**What you get:**
 
-* Text generation with Cloudflare-hosted chat models (Llama, Mistral, Gemma, Qwen, DeepSeek, GPT-OSS, and more)
-* Image generation with Cloudflare-hosted FLUX models (FLUX.1 [schnell] and FLUX.2 [dev] / [klein])
-* Multimodal image input on vision-capable models
+* **Text generation** with Cloudflare-hosted chat models (Llama, Mistral, Gemma, Qwen, DeepSeek, GPT-OSS, and more)
+* **Image generation** with Cloudflare-hosted FLUX models (FLUX.1 [schnell] and FLUX.2 [dev] / [klein])
+* **AI alt text & image understanding** — works out of the box with a non-gated multimodal model, so the WordPress alt-text feature just works (no per-account license step)
 * JSON / structured output support (on models that support JSON mode)
 * Function calling (tool) support (on models that support function calling)
 * Reasoning ("thinking") model support
-* Automatic provider registration with the PHP AI Client
+* Auto-preferred: once your credentials are saved, AI features use Cloudflare automatically — no per-feature provider picking
+* Automatic provider registration with the WordPress AI Client
+* No setup screen to wrestle with — credentials go on the standard Connectors screen, and the model list is read live from your account
 
 The model list is read live from Cloudflare's model catalog, which is account-accurate, so only models your account can actually call are surfaced.
 
@@ -103,6 +105,8 @@ Cloudflare and Workers AI are trademarks of Cloudflare, Inc. This plugin is an i
 
 * Initial release.
 * Text generation with Cloudflare Workers AI chat models via the OpenAI-compatible Chat Completions API.
-* Image generation with the Cloudflare-hosted FLUX.1 [schnell] model via the Workers AI run endpoint.
+* Image generation with the Cloudflare-hosted FLUX.1 [schnell] and FLUX.2 [dev] / [klein] models via the Workers AI run endpoint.
+* Image understanding / AI alt text via a non-gated multimodal model — works out of the box, no per-account license step.
+* Auto-preferred: AI features use Cloudflare automatically once credentials are configured (via the wpai_preferred_text_models filter).
 * Live model catalog (account-accurate) — only models your account can call are surfaced.
-* Image input on vision models, JSON output, function calling, and reasoning support.
+* JSON output, function calling, and reasoning support.

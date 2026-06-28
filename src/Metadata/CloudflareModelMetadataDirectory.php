@@ -84,6 +84,20 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
     ];
 
     /**
+     * Default text-generation model.
+     *
+     * This is the first entry of {@see self::TEXT_MODEL_PRIORITY} and the model the plugin advertises
+     * to the WordPress AI plugin's preferred-text-model list, so AI features auto-use Cloudflare once
+     * credentials are configured. It favors a fast, reliable, free-tier-friendly model that also
+     * supports JSON output and function calling.
+     *
+     * @since 1.0.0
+     *
+     * @var string
+     */
+    public const DEFAULT_TEXT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+
+    /**
      * Preferred ordering for well-known text models.
      *
      * Models listed here are surfaced first, in this order (the first entry is what the WordPress AI
@@ -96,7 +110,7 @@ class CloudflareModelMetadataDirectory extends AbstractOpenAiCompatibleModelMeta
      * @var list<string>
      */
     private const TEXT_MODEL_PRIORITY = [
-        '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+        self::DEFAULT_TEXT_MODEL,
         '@cf/meta/llama-3.1-8b-instruct-fp8',
         '@cf/meta/llama-4-scout-17b-16e-instruct',
         '@cf/meta/llama-3.2-3b-instruct',
