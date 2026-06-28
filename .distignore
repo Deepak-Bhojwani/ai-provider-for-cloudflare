@@ -4,6 +4,7 @@
 /.gitignore
 /.distignore
 /.wordpress-org
+/wporg-assets
 /node_modules
 /vendor
 /tests
