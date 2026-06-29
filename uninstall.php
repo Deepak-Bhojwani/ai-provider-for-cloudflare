@@ -18,4 +18,4 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
 
 // Remove the dismissal flag for all users. Keep this key in sync with
 // DISMISS_NOTICE_META in ai-provider-for-cloudflare.php.
-delete_metadata('user', 0, 'ai_provider_for_cloudflare_notice_dismissed', '', true);
+delete_metadata('user', 0, 'dbaipfc_notice_dismissed', '', true);

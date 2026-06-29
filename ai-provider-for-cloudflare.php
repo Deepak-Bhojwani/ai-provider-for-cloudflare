@@ -148,14 +148,14 @@ add_filter('wpai_preferred_text_models', __NAMESPACE__ . '\\filter_preferred_tex
  *
  * @since 1.0.0
  */
-const DISMISS_NOTICE_ACTION = 'ai_provider_for_cloudflare_dismiss_notice';
+const DISMISS_NOTICE_ACTION = 'dbaipfc_dismiss_notice';
 
 /**
  * User meta key storing the per-user dismissal of the missing-client notice.
  *
  * @since 1.0.0
  */
-const DISMISS_NOTICE_META = 'ai_provider_for_cloudflare_notice_dismissed';
+const DISMISS_NOTICE_META = 'dbaipfc_notice_dismissed';
 
 /**
  * Shows an admin notice when the PHP AI Client is not available.
