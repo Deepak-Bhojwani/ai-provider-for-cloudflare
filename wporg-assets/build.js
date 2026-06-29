@@ -80,6 +80,7 @@ function bannerSVG(cfg, logo) {
 const PLUGINS = {
   cloudflare: { out: 'ai-provider-for-cloudflare', logoFile: 'ai-provider-for-cloudflare/assets/images/cloudflare.svg', name: 'AI Provider for Cloudflare' },
   nvidia: { out: 'ai-provider-for-nvidia', logoFile: 'ai-provider-for-nvidia/assets/images/nvidia.svg', name: 'AI Provider for NVIDIA' },
+  github: { out: 'ai-provider-for-github', logoFile: 'ai-provider-for-github/assets/images/github.svg', name: 'AI Provider for GitHub' },
 };
 
 async function emit(dir, base, svg, sizes) {
