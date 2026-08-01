@@ -6,7 +6,7 @@
 > Cloudflare Workers AI keys (from https://dash.cloudflare.com → AI → Workers AI)
 > work across 100+ hosted models with a free daily allocation.
 >
-> Author: Deepak Bhojwani — https://deepakbhojwani.online
+> Author: Deepak Bhojwani — https://github.com/Deepak-Bhojwani
 > Plugin site: https://aiacfpro.online
 
 ---
@@ -75,7 +75,7 @@ notice, i18n, dev tooling, dist packaging) is a mechanical rename.
 | Account ID env    | `CLOUDFLARE_ACCOUNT_ID` (required — see §3.3)                   |
 | Bootstrap file    | `ai-provider-for-cloudflare.php`                                 |
 | Author            | Deepak Bhojwani                                                  |
-| Author URI        | `https://deepakbhojwani.online`                                |
+| Author URI        | `https://github.com/Deepak-Bhojwani`                            |
 | Plugin URI        | `https://aiacfpro.online`                                       |
 | License           | GPL-2.0-or-later                                                 |
 | Requires at least | 6.9                                                             |

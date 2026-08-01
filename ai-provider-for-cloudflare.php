@@ -8,7 +8,7 @@
  * Requires PHP: 7.4
  * Version: 1.0.0
  * Author: Deepak Bhojwani
- * Author URI: https://deepakbhojwani.online
+ * Author URI: https://github.com/Deepak-Bhojwani
  * License: GPL-2.0-or-later
  * License URI: https://spdx.org/licenses/GPL-2.0-or-later.html
  * Text Domain: ai-provider-for-cloudflare
