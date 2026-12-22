@@ -154,15 +154,15 @@ final class CloudflareModelMetadataDirectoryTest extends TestCase
             static fn (ModelMetadata $m): string => $m->getId(),
             $this->parse([
                 ['@cf/qwen/qwen2.5-coder-32b-instruct', 'Text Generation'],
-                ['@cf/meta/llama-3.1-8b-instruct-fp8', 'Text Generation'],
+                ['@cf/openai/gpt-oss-120b', 'Text Generation'],
                 ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', 'Text Generation'],
                 ['@cf/some/unknown-model', 'Text Generation'],
             ])
         );
 
-        // The priority list places llama-3.3-70b first, then llama-3.1-8b-fp8, then the coder.
+        // The priority list places llama-3.3-70b first, then gpt-oss-120b, then the coder.
         $this->assertSame('@cf/meta/llama-3.3-70b-instruct-fp8-fast', $ids[0]);
-        $this->assertSame('@cf/meta/llama-3.1-8b-instruct-fp8', $ids[1]);
+        $this->assertSame('@cf/openai/gpt-oss-120b', $ids[1]);
         $this->assertSame('@cf/qwen/qwen2.5-coder-32b-instruct', $ids[2]);
         // The unknown model is sorted after the preferred ones.
         $this->assertSame('@cf/some/unknown-model', $ids[3]);
